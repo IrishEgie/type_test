@@ -1,5 +1,4 @@
 import time
-import tkinter as tk
 
 class Timer:
     def __init__(self, app, duration):
@@ -24,18 +23,35 @@ class Timer:
         self.start_time = None
         self.running = False
         self.elapsed = 0.0
-        self.app.update_display()  # Update UI to reflect reset timer
 
     def get_elapsed(self):
         if self.running:
             return time.time() - self.start_time
         return self.elapsed
 
+    def get_remaining(self):
+        """Get remaining time in seconds"""
+        if self.running:
+            elapsed = self.get_elapsed()
+            return max(0, self.duration - elapsed)
+        return self.duration
+
     def update(self):
         if self.running:
             elapsed = self.get_elapsed()
-            if elapsed >= self.duration:
+            remaining = self.duration - elapsed
+            
+            # Update timer display
+            if hasattr(self.app, 'update_timer_display'):
+                self.app.update_timer_display(remaining)
+            
+            # Update live stats
+            if hasattr(self.app, 'update_live_stats'):
+                self.app.update_live_stats()
+            
+            if remaining <= 0:
+                # Time's up!
                 self.app.complete_test()
             else:
-                self.app.update_display()
-                self.app.root.after(100, self.update)  # Update every 100ms
+                # Continue updating every 100ms
+                self.app.root.after(100, self.update)
