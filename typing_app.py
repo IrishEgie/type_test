@@ -8,7 +8,7 @@ class TypingApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Typing Test")
-        self.root.geometry("1000x700")
+        self.root.geometry("900x650")
         self.root.config(bg=CONFIG["background_color"])
         self.text_generator = TextGenerator()
         self.timer = Timer(self, CONFIG["timer_duration"])
@@ -28,13 +28,9 @@ class TypingApp:
         self.main_frame = tk.Frame(self.root, bg=CONFIG["background_color"])
         self.main_frame.pack(expand=True, fill="both", padx=50, pady=30)
 
-        # Timer and stats header
-        self.header_frame = tk.Frame(self.main_frame, bg=CONFIG["background_color"])
-        self.header_frame.pack(fill="x", pady=(0, 30))
-
-        # Timer display (left side)
-        self.timer_frame = tk.Frame(self.header_frame, bg=CONFIG["background_color"])
-        self.timer_frame.pack(side="left")
+        # Timer display at top
+        self.timer_frame = tk.Frame(self.main_frame, bg=CONFIG["background_color"])
+        self.timer_frame.pack(pady=(0, 40))
 
         self.timer_label = tk.Label(
             self.timer_frame,
@@ -47,60 +43,12 @@ class TypingApp:
 
         self.timer_display = tk.Label(
             self.timer_frame,
-            text="60",
-            font=("Arial", 36, "bold"),
+            text="30",
+            font=("Arial", 48, "bold"),
             bg=CONFIG["background_color"],
             fg=CONFIG["correct_color"]
         )
         self.timer_display.pack()
-
-        # Live stats (right side)
-        self.live_stats_frame = tk.Frame(self.header_frame, bg=CONFIG["background_color"])
-        self.live_stats_frame.pack(side="right")
-
-        # WPM
-        self.wpm_frame = tk.Frame(self.live_stats_frame, bg=CONFIG["background_color"])
-        self.wpm_frame.pack(side="left", padx=(0, 30))
-
-        self.wpm_label = tk.Label(
-            self.wpm_frame,
-            text="WPM",
-            font=("Arial", 12, "bold"),
-            bg=CONFIG["background_color"],
-            fg=CONFIG["pending_color"]
-        )
-        self.wpm_label.pack()
-
-        self.wpm_display = tk.Label(
-            self.wpm_frame,
-            text="0",
-            font=("Arial", 28, "bold"),
-            bg=CONFIG["background_color"],
-            fg=CONFIG["correct_color"]
-        )
-        self.wpm_display.pack()
-
-        # Accuracy
-        self.accuracy_frame = tk.Frame(self.live_stats_frame, bg=CONFIG["background_color"])
-        self.accuracy_frame.pack(side="left")
-
-        self.accuracy_label = tk.Label(
-            self.accuracy_frame,
-            text="ACCURACY",
-            font=("Arial", 12, "bold"),
-            bg=CONFIG["background_color"],
-            fg=CONFIG["pending_color"]
-        )
-        self.accuracy_label.pack()
-
-        self.accuracy_display = tk.Label(
-            self.accuracy_frame,
-            text="100%",
-            font=("Arial", 28, "bold"),
-            bg=CONFIG["background_color"],
-            fg=CONFIG["correct_color"]
-        )
-        self.accuracy_display.pack()
 
         # Text widget for typing
         self.text_widget = tk.Text(
@@ -123,33 +71,23 @@ class TypingApp:
         # Results frame (hidden initially)
         self.results_frame = tk.Frame(self.main_frame, bg=CONFIG["background_color"])
         
-        self.results_title = tk.Label(
-            self.results_frame,
-            text="Test Results",
-            font=("Arial", 24, "bold"),
-            bg=CONFIG["background_color"],
-            fg=CONFIG["correct_color"]
-        )
-        self.results_title.pack(pady=(0, 20))
-
-        # Results stats in a grid
+        # Results stats
         self.results_stats_frame = tk.Frame(self.results_frame, bg=CONFIG["background_color"])
-        self.results_stats_frame.pack(pady=20)
+        self.results_stats_frame.pack(expand=True, fill="both")
 
-        # Restart button
+        # Restart button (initially hidden)
         self.restart_button = tk.Button(
             self.main_frame,
-            text="Restart Test (Enter)",
+            text="restart",
             command=self.reset_test,
-            font=("Arial", 14, "bold"),
+            font=("Arial", 16),
             bg=CONFIG["pending_color"],
             fg=CONFIG["background_color"],
             relief="flat",
             pady=10,
-            padx=30,
+            padx=40,
             cursor="hand2"
         )
-        self.restart_button.pack(pady=20)
 
     def setup_tags(self):
         self.text_widget.tag_config("correct", foreground=CONFIG["correct_color"])
@@ -159,7 +97,7 @@ class TypingApp:
 
     def bind_events(self):
         self.root.bind("<Key>", self.handle_key)
-        self.root.bind("<Return>", lambda event: self.reset_test())
+        self.root.bind("<Return>", lambda event: self.reset_test() if self.test_completed else None)
 
     def handle_key(self, event):
         if self.test_completed:
@@ -209,44 +147,6 @@ class TypingApp:
             self.complete_test()
         else:
             self.update_display()
-            self.update_live_stats()
-
-    def update_live_stats(self):
-        """Update live WPM and accuracy during typing"""
-        if not self.timer.running:
-            return
-
-        elapsed = self.timer.get_elapsed()
-        if elapsed == 0:
-            return
-
-        # Calculate WPM (words per minute)
-        words_typed = len(self.word_results)
-        wpm = (words_typed / elapsed) * 60
-        
-        # Calculate accuracy
-        total_chars = 0
-        correct_chars = 0
-        
-        for word_result in self.word_results:
-            for char, state in word_result:
-                total_chars += 1
-                if state == "correct":
-                    correct_chars += 1
-        
-        # Include current word being typed
-        if self.current_typed and self.current_word_index < len(self.words):
-            current_word = self.words[self.current_word_index]
-            for i, char in enumerate(self.current_typed):
-                total_chars += 1
-                if i < len(current_word) and char == current_word[i]:
-                    correct_chars += 1
-
-        accuracy = (correct_chars / total_chars * 100) if total_chars > 0 else 100
-
-        # Update displays
-        self.wpm_display.config(text=f"{int(wpm)}")
-        self.accuracy_display.config(text=f"{int(accuracy)}%")
 
     def update_timer_display(self, remaining_time):
         """Update the countdown timer display"""
@@ -264,72 +164,107 @@ class TypingApp:
         self.show_results()
 
     def show_results(self):
-        """Show detailed test results"""
-        self.update_display()
+        """Show final test results in Monkeytype style"""
+        print("DEBUG: show_results() called")  # Debug print
         
-        # Calculate final statistics
+        # Calculate statistics
         elapsed = self.timer.get_elapsed()
         total_chars = sum(len(result) for result in self.word_results)
         correct_chars = sum(1 for result in self.word_results for _, state in result if state == "correct")
         incorrect_chars = total_chars - correct_chars
         words_typed = len(self.word_results)
         
-        # Calculate metrics
-        wpm = (words_typed / elapsed * 60) if elapsed > 0 else 0
-        accuracy = (correct_chars / total_chars * 100) if total_chars > 0 else 0
-        cpm = (correct_chars / elapsed * 60) if elapsed > 0 else 0
+        print(f"DEBUG: elapsed={elapsed}, words_typed={words_typed}, total_chars={total_chars}")  # Debug
         
-        # Clear and setup results display
+        # Calculate metrics
+        wpm = int((words_typed / elapsed * 60)) if elapsed > 0 else 0
+        accuracy = int((correct_chars / total_chars * 100)) if total_chars > 0 else 100
+        
+        # Calculate consistency (simplified version)
+        consistency = max(0, min(100, accuracy - (incorrect_chars * 2)))
+        
+        print(f"DEBUG: wpm={wpm}, accuracy={accuracy}, consistency={consistency}")  # Debug
+        
+        # Clear results frame
         for widget in self.results_stats_frame.winfo_children():
             widget.destroy()
 
-        # Create stats grid
-        stats = [
-            ("WPM", f"{int(wpm)}", "Words Per Minute"),
-            ("Accuracy", f"{int(accuracy)}%", "Correct Characters"),
-            ("CPM", f"{int(cpm)}", "Correct Chars Per Min"),
-            ("Time", f"{elapsed:.1f}s", "Total Time"),
-            ("Characters", f"{total_chars}", "Total Typed"),
-            ("Errors", f"{incorrect_chars}", "Incorrect Characters")
-        ]
+        # Create Monkeytype-style results layout
+        # Row 1: WPM and Accuracy
+        row1_frame = tk.Frame(self.results_stats_frame, bg=CONFIG["background_color"])
+        row1_frame.pack(pady=20)
 
-        for i, (label, value, description) in enumerate(stats):
-            row = i // 3
-            col = i % 3
-            
-            stat_frame = tk.Frame(self.results_stats_frame, bg=CONFIG["background_color"])
-            stat_frame.grid(row=row, column=col, padx=30, pady=15)
-            
-            value_label = tk.Label(
-                stat_frame,
-                text=value,
-                font=("Arial", 28, "bold"),
-                bg=CONFIG["background_color"],
-                fg=CONFIG["correct_color"]
-            )
-            value_label.pack()
-            
-            label_label = tk.Label(
-                stat_frame,
-                text=label,
-                font=("Arial", 12, "bold"),
-                bg=CONFIG["background_color"],
-                fg=CONFIG["pending_color"]
-            )
-            label_label.pack()
-            
-            desc_label = tk.Label(
-                stat_frame,
-                text=description,
-                font=("Arial", 9),
-                bg=CONFIG["background_color"],
-                fg=CONFIG["text_color"]
-            )
-            desc_label.pack()
+        # WPM
+        wpm_frame = tk.Frame(row1_frame, bg=CONFIG["background_color"])
+        wpm_frame.pack(side="left", padx=60)
+        
+        tk.Label(wpm_frame, text="wpm", font=("Arial", 14), 
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(wpm_frame, text=str(wpm), font=("Arial", 48, "bold"),
+                bg=CONFIG["background_color"], fg=CONFIG["correct_color"]).pack()
 
-        # Show results frame
+        # Accuracy
+        acc_frame = tk.Frame(row1_frame, bg=CONFIG["background_color"])
+        acc_frame.pack(side="left", padx=60)
+        
+        tk.Label(acc_frame, text="acc", font=("Arial", 14),
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(acc_frame, text=f"{accuracy}%", font=("Arial", 48, "bold"),
+                bg=CONFIG["background_color"], fg=CONFIG["correct_color"]).pack()
+
+        # Row 2: Test Type and Time
+        row2_frame = tk.Frame(self.results_stats_frame, bg=CONFIG["background_color"])
+        row2_frame.pack(pady=20)
+
+        # Test Type
+        test_type_frame = tk.Frame(row2_frame, bg=CONFIG["background_color"])
+        test_type_frame.pack(side="left", padx=60)
+        
+        tk.Label(test_type_frame, text="test type", font=("Arial", 14),
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(test_type_frame, text=f"time {CONFIG['timer_duration']} english", font=("Arial", 16),
+                bg=CONFIG["background_color"], fg=CONFIG["text_color"]).pack()
+
+        # Time
+        time_frame = tk.Frame(row2_frame, bg=CONFIG["background_color"])
+        time_frame.pack(side="left", padx=60)
+        
+        tk.Label(time_frame, text="time", font=("Arial", 14),
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(time_frame, text=f"{CONFIG['timer_duration']}s", font=("Arial", 16),
+                bg=CONFIG["background_color"], fg=CONFIG["text_color"]).pack()
+
+        # Row 3: Consistency and Characters
+        row3_frame = tk.Frame(self.results_stats_frame, bg=CONFIG["background_color"])
+        row3_frame.pack(pady=20)
+
+        # Consistency
+        consistency_frame = tk.Frame(row3_frame, bg=CONFIG["background_color"])
+        consistency_frame.pack(side="left", padx=60)
+        
+        tk.Label(consistency_frame, text="consistency", font=("Arial", 14),
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(consistency_frame, text=f"{consistency}%", font=("Arial", 16),
+                bg=CONFIG["background_color"], fg=CONFIG["text_color"]).pack()
+
+        # Characters
+        chars_frame = tk.Frame(row3_frame, bg=CONFIG["background_color"])
+        chars_frame.pack(side="left", padx=60)
+        
+        tk.Label(chars_frame, text="characters", font=("Arial", 14),
+                bg=CONFIG["background_color"], fg=CONFIG["pending_color"]).pack()
+        tk.Label(chars_frame, text=f"{correct_chars}/{incorrect_chars}/0/0", font=("Arial", 16),
+                bg=CONFIG["background_color"], fg=CONFIG["text_color"]).pack()
+
+        print("DEBUG: About to hide timer and show results")  # Debug
+        
+        # Hide timer and text widget, show results
+        self.timer_frame.pack_forget()
         self.text_widget.pack_forget()
-        self.results_frame.pack(expand=True, fill="both", pady=30)
+        self.results_frame.pack(expand=True, fill="both")
+        self.restart_button.pack(pady=30)
+        
+        print("DEBUG: Results should now be visible")  # Debug
 
     def update_display(self):
         self.text_widget.config(state="normal")
@@ -360,6 +295,8 @@ class TypingApp:
 
     def reset_test(self):
         """Reset everything for a new test"""
+        print("DEBUG: reset_test() called")  # Debug
+        
         self.words = self.text_generator.generate_words(50)
         self.current_word_index = 0
         self.current_typed = ""
@@ -368,13 +305,13 @@ class TypingApp:
         self.total_keystrokes = 0
         self.timer.reset()
         
-        # Reset displays
+        # Reset timer display
         self.timer_display.config(text=str(CONFIG["timer_duration"]), fg=CONFIG["correct_color"])
-        self.wpm_display.config(text="0")
-        self.accuracy_display.config(text="100%")
         
-        # Hide results and show text widget
+        # Hide results and restart button, show typing interface
         self.results_frame.pack_forget()
+        self.restart_button.pack_forget()
+        self.timer_frame.pack(pady=(0, 40))
         self.text_widget.pack(expand=True, fill="both", pady=30)
         
         self.update_display()
